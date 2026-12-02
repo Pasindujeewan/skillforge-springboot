@@ -1,16 +1,18 @@
 package com.skillforge.courseservice.service;
 
+import com.skillforge.contracts.messaging.StudentEnrolledEvent;
 import com.skillforge.courseservice.dto.CourseCreateRequest;
 import com.skillforge.courseservice.dto.CourseResponse;
 import com.skillforge.courseservice.dto.CourseUpdateRequest;
 import com.skillforge.courseservice.entity.Course;
 import com.skillforge.courseservice.repository.CourseRepository;
+import com.skillforge.courseservice.repository.ProcessedEnrollmentEventRepository;
 import com.skillforge.courseservice.security.AuthenticatedUser;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
 
 import java.util.List;
 import java.util.UUID;
@@ -20,6 +22,7 @@ import java.util.UUID;
 public class CourseService {
 
     private final CourseRepository courseRepository;
+    private final ProcessedEnrollmentEventRepository processedEnrollmentEventRepository;
 
     @Transactional
     public CourseResponse createCourse(
@@ -95,6 +98,23 @@ public class CourseService {
         requireOwnership(course, instructor);
         course.publish();
         return CourseResponse.from(courseRepository.save(course));
+    }
+
+    @Transactional
+    public void recordEnrollment(StudentEnrolledEvent event) {
+        int inserted = processedEnrollmentEventRepository.insertIfNotProcessed(
+                event.eventId()
+        );
+        if (inserted == 0) {
+            return;
+        }
+
+        int updated = courseRepository.incrementEnrolledCount(event.courseId());
+        if (updated == 0) {
+            throw new IllegalStateException(
+                    "Cannot record enrollment for missing course " + event.courseId()
+            );
+        }
     }
 
     private Course getCourseOrThrow(UUID id) {

@@ -59,7 +59,7 @@ public class CourseController {
     @GetMapping("/{id}")
     public CourseResponse getCourse(
             @PathVariable UUID id,
-            @org.springframework.security.core.annotation.AuthenticationPrincipal JwtAuthenticationToken authentication
+            JwtAuthenticationToken authentication
     ) {
         return courseService.getCourse(
                 id,

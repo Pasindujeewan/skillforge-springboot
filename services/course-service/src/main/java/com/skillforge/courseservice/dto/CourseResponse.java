@@ -12,6 +12,7 @@ public record CourseResponse(
         String title,
         String description,
         BigDecimal price,
+        int enrolledCount,
         boolean published,
         Instant createdAt,
         Instant updatedAt
@@ -23,6 +24,7 @@ public record CourseResponse(
                 course.getTitle(),
                 course.getDescription(),
                 course.getPrice(),
+                course.getEnrolledCount(),
                 course.isPublished(),
                 course.getCreatedAt(),
                 course.getUpdatedAt()

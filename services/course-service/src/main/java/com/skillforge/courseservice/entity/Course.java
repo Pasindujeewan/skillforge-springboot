@@ -32,6 +32,13 @@ public class Course {
     @Column(nullable = false, length = 5000)
     private String description;
 
+    @Column(
+            name = "enrolled_count",
+            nullable = false,
+            columnDefinition = "integer default 0"
+    )
+    private int enrolledCount;
+
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal price;
 
