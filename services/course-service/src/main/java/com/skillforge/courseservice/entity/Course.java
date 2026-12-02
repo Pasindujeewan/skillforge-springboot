@@ -10,6 +10,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -31,17 +32,35 @@ public class Course {
     @Column(nullable = false, length = 5000)
     private String description;
 
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal price;
+
+    @Column(nullable = false)
+    private boolean published;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    public Course(Long instructorId, String title, String description) {
+    public Course(Long instructorId, String title, String description, BigDecimal price) {
         this.id = UUID.randomUUID();
         this.instructorId = instructorId;
         this.title = title;
         this.description = description;
+        this.price = price;
+        this.published = false;
+    }
+
+    public void update(String title, String description, BigDecimal price) {
+        this.title = title;
+        this.description = description;
+        this.price = price;
+    }
+
+    public void publish() {
+        this.published = true;
     }
 
     @PrePersist

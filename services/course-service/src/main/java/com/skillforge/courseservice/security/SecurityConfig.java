@@ -91,6 +91,16 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/courses")
                         .hasRole("INSTRUCTOR")
+                        .requestMatchers(HttpMethod.PUT, "/api/courses/**")
+                        .hasRole("INSTRUCTOR")
+                        .requestMatchers(HttpMethod.DELETE, "/api/courses/**")
+                        .hasRole("INSTRUCTOR")
+                        .requestMatchers(HttpMethod.POST, "/api/courses/*/publish")
+                        .hasRole("INSTRUCTOR")
+                        .requestMatchers(HttpMethod.GET, "/api/courses/mine")
+                        .hasRole("INSTRUCTOR")
+                        .requestMatchers(HttpMethod.GET, "/api/courses", "/api/courses/**")
+                        .permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 ->

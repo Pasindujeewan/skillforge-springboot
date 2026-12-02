@@ -9,6 +9,9 @@ public class CurrentUserService {
     public AuthenticatedUser getCurrentUser(
             JwtAuthenticationToken authentication
     ) {
+        if (authentication == null) {
+            return null;
+        }
         var token = authentication.getToken();
         return new AuthenticatedUser(
                 Long.valueOf(token.getSubject()),
