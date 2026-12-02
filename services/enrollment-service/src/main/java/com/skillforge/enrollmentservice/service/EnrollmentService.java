@@ -1,5 +1,6 @@
 package com.skillforge.enrollmentservice.service;
 
+import com.skillforge.contracts.messaging.StudentEnrolledEvent;
 import com.skillforge.enrollmentservice.client.CourseServiceClient;
 import com.skillforge.enrollmentservice.dto.EnrollmentResponse;
 import com.skillforge.enrollmentservice.dto.EnrollmentStatusResponse;
@@ -8,6 +9,7 @@ import com.skillforge.enrollmentservice.entity.EnrollmentStatus;
 import com.skillforge.enrollmentservice.repository.EnrollmentRepository;
 import com.skillforge.enrollmentservice.security.AuthenticatedUser;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,6 +27,7 @@ public class EnrollmentService {
 
     private final EnrollmentRepository enrollmentRepository;
     private final CourseServiceClient courseServiceClient;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Transactional
     public EnrollmentResponse enroll(
@@ -31,7 +35,7 @@ public class EnrollmentService {
             AuthenticatedUser student,
             JwtAuthenticationToken authentication
     ) {
-        var existing = enrollmentRepository.findByStudentIdAndCourseId(
+        var existing = enrollmentRepository.findForUpdateByStudentIdAndCourseId(
                 student.userId(),
                 courseId
         );
@@ -48,12 +52,16 @@ public class EnrollmentService {
         if (existing.isPresent()) {
             Enrollment enrollment = existing.get();
             enrollment.reactivate();
-            return EnrollmentResponse.from(enrollmentRepository.save(enrollment));
+            Enrollment saved = enrollmentRepository.save(enrollment);
+            publishEnrollmentEvent(saved);
+            return EnrollmentResponse.from(saved);
         }
 
         try {
             Enrollment enrollment = new Enrollment(student.userId(), courseId);
-            return EnrollmentResponse.from(enrollmentRepository.saveAndFlush(enrollment));
+            Enrollment saved = enrollmentRepository.saveAndFlush(enrollment);
+            publishEnrollmentEvent(saved);
+            return EnrollmentResponse.from(saved);
         } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -123,5 +131,15 @@ public class EnrollmentService {
             );
         }
         return enrollment;
+    }
+
+    private void publishEnrollmentEvent(Enrollment enrollment) {
+        applicationEventPublisher.publishEvent(new StudentEnrolledEvent(
+                UUID.randomUUID(),
+                enrollment.getId(),
+                enrollment.getStudentId(),
+                enrollment.getCourseId(),
+                Instant.now()
+        ));
     }
 }
